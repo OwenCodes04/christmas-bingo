@@ -116,12 +116,12 @@ button.cell:active{transform:scale(.97)}
 <main class="wrap" id="game" hidden>
   <section id="mineSec">
     <h2 id="mineTitle">Your board</h2>
-    <p class="sub">Tap a square to mark it. Tap again to undo.</p>
+    <p class="sub">Tap a square to mark it and add a note. Tap a marked square to see comments or unmark it.</p>
     <div class="card" id="mine"></div>
   </section>
   <section>
     <h2>Everyone's boards</h2>
-    <p class="sub">Updates live. Tap someone to see their whole board.</p>
+    <p class="sub">Updates live. Tap someone to see their whole board, then tap a marked square to comment.</p>
     <div class="people" id="people"></div>
     <div class="tools" id="tools" hidden>
       <p>Host controls</p>
@@ -133,12 +133,33 @@ button.cell:active{transform:scale(.97)}
 <style>
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
 .modal .card{width:min(640px,100%);max-height:100%;overflow:auto}
+.cell{position:relative}
+.cell[data-n]::after{content:attr(data-n);position:absolute;top:3px;right:3px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--pine);color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center}
+.sheet{z-index:15}
+.sheet .card{width:min(520px,100%)}
+.clist{display:grid;gap:8px;margin:10px 0 14px}
+.c{background:var(--bg);border-radius:10px;padding:8px 12px;overflow-wrap:anywhere}
+.ch{display:flex;justify-content:space-between;gap:8px}
+.ch time{color:var(--soft);font-size:13px}
+.cempty{color:var(--soft)}
+textarea{width:100%;min-height:80px;font-size:16px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--cell);color:var(--ink);resize:vertical}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--gold);color:#2b1d00;font-weight:800;padding:12px 20px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.3);z-index:20;max-width:calc(100% - 32px);text-align:center}
 </style>
 <div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle">
   <div class="card">
     <div class="status"><b id="mTitle"></b><button class="btn" id="mClose" type="button">Close</button></div>
     <div id="mBody"></div>
+  </div>
+</div>
+<div class="modal sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sTitle">
+  <div class="card">
+    <div class="status"><b id="sTitle"></b><button class="btn" id="sClose" type="button">Close</button></div>
+    <p class="sub" id="sSub"></p>
+    <div class="clist" id="sList"></div>
+    <label for="sText" id="sLabel">Add a comment</label>
+    <textarea id="sText" maxlength="280"></textarea>
+    <p class="err" id="sErr"></p>
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="sPost" type="button">Post</button><button class="btn" id="sUnmark" type="button">Unmark this square</button></div>
   </div>
 </div>
 <div class="toast" id="toast" hidden role="status"></div>
@@ -149,20 +170,19 @@ button.cell:active{transform:scale(.97)}
 //  Replace everything between the { } with what Firebase gives you.
 // =====================================================================
 const firebaseConfig = {
-  apiKey: "AIzaSyCg0PKTnmVq8uEhKRQWJXHqH9joRgQfUOs",
-  authDomain: "christmas-bingo-817dd.firebaseapp.com",
-  databaseURL: "https://christmas-bingo-817dd-default-rtdb.firebaseio.com",
-  projectId: "christmas-bingo-817dd",
-  storageBucket: "christmas-bingo-817dd.firebasestorage.app",
-  messagingSenderId: "1085619923091",
-  appId: "1:1085619923091:web:92aeb32e1120c27ce94566",
-  measurementId: "G-2GEG5VEYMC"
+  apiKey: "PASTE_HERE",
+  authDomain: "PASTE_HERE",
+  databaseURL: "PASTE_HERE",
+  projectId: "PASTE_HERE",
+  storageBucket: "PASTE_HERE",
+  messagingSenderId: "PASTE_HERE",
+  appId: "PASTE_HERE"
 };
 // =====================================================================
 
 // The board contents and names are encrypted with the page password,
 // so nobody can read them from the page source without it.
-const LOCKED = {"iter": 250000, "salt": "kpK1Hc1R1yrfej2zpH2H9A==", "iv": "99x1jXzwCuCHj1L+", "ct": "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"};
+const LOCKED = {"iter": 250000, "salt": "y7kf3KTWxcnhHTMbJAC3Ig==", "iv": "P8y03LVw4sMnAR0S", "ct": "L4RMGz0NlNZDnx4TJ66wtG2H5fTnNWhDa4b6rIqunVLmW+Mx+FW7PtKuUAG08i9cCpeuUC0ZMxO0Q7nLyDHtdox4gKSQoxx94+L9LkqyyaifQjrOLIahvmJOP1937lsUTjEpiPHw1BO61aIfn1iTc7LF7PgAeEGuD1aFzMV/BKnoqIP/yPuF2tJdtCC/0WRVjUWP0TvA28hyv1rxZE7rQPY3GRJbpO89dl4gvwe1aYp4nPsiwSY0Ovx+Et6Ect63RJNlGNpgo7INtwE3Jv/7A6mNeyMUGgo8/paponSjjxGnfpdDkQ7KwadYAsrXvkUAXAlEp721rE0kJF2uiOAM4cDXHP21OMbBkZEKNqpCDzwurFFUg6leqmI20ljPyLO/+mmlWM9WPGe5N2OZhRsB364phdMsM34vmhRlI0vkJOOgwxiJsIig5aPg9ySAi+QxXDiFQd48KV5mtShKGW0f+vGFY/ErVFJbezV4SsKpeixkbyvNBSRMSA5NLMlJeszzGXSeo/ggMkRLsKYvp5KXRuj/xzSVmkSEN7qsb58TzrDiiV720IzULQGDRHu+YrfWXFot1vHk7y61X1eeevA2ROuQ4wR8k16o2x1UPoPOQMPRn/BLd7DcBFNIXwA4E3J4/35za5MBqJUzKMzUoHzIHfLjp+B9YXx054GhGLfeWCBLyA+1GcccEqK+DLSkkS/+OKUWrrOnPOuOc2K77KzTM8gOvpvK7MITnU+J5sYjeWI904fwZHVxr1ua2PF69uFXNQKpuT7rJQvoEpbcjy8d8gdbgxO7UzkLYt6g5kwOOdIosZvTkMT+AOk8dcspdsJBEweV4gDG56h3SVgDsZzCWDassQ6V9x/v2RVxWycoCy7pey1qhT3J+BM5+Y3dX5cawa8vkRjkxgYExWSW1zvf/zqnuzx61nkGuFbPt5+gzDFFJNxV9oeCkQD6dclppV/FQT3r4uqvVGJ+mwKcEPMxSge9RMyzfxM+4msmF82VDwqYEdoWZfcvHQRPY3jDzFm8tzenctLUH4rjp863jP9tbVlmi8L6U6hjPw9uRau2J5HQvWkOHpWoikOOOaDzMqXXJn/mT9ljj4l4s07WB2ueQkFnDzGnXuAtjhStzcEDFv0AZzVtpBuondfBKi+SIqF30pn/SZlUBFqfiuIDc3iPI+DmAXSJhqD5VA+Ac3oqgT49EIhBMsbwX4ZCT3QxTS26BTjYA2J5NJzpoyl99xY7JGUXNdjONr6Uo0MwOXbC4gBhnTVe9YU/x+83/LPCNSWw14AreAGo4Y5GEGpSXVqs0OQyOcPI2y1j1qFVSeo8qQy1WFHSoPxa9vcdII4WqtMfQuwZZPhaj/sRmg9wqVgR+jGczv8b4iWecg8jceYHBYGEqi6EoB6mCAKbNgKXPBBtM425O4dJm64A3ak7f9wuw3I9nv+5fud0V3bQZdcXsANmdVGmQEgSmNn7ACTd7QuGLUo83VkwKB2zde3DRzXrb6hOLJhqlvp96aE0pbKmlxs/zsUCWFveTUatn23QVfudfD2OhpjRC/tquGQ82ogXBT+GjCWkg+g1HuqqXKrGi2wjHI7FUcJqOewVA6VFfUSwUjArKP+MSsO5gmnm1aJefO2f2/Ic4BaRaKAiosR99Yd7B49lWiLqkqrobWOaHgwYBNqrsCoJLkAXkae9Le7+1UBCdPweWcjJRNhZ+q9MXEPGpS1O7XSIeXzGrcYzvptF7p2zvku18PnWU5rzKsyxnoVe2GknTRzibjQiFM8MJGNTPN8q0DmS9uJummo5gzN0NPmAA86Hy+oLa6L+X94yLOSKDMMEZShOBeJRlKYwibmc+iwG3XIQm+eXIGowWiXnrGhF6RS/6wxY0uvJBDNtiNtaErtLdUhrqH4p4v8nnZSI+5G9OtWhL/vndTaRDDaPwXnU4Zu8cFB7EjKycd/hAG3MYdq4SY/PUHV1rMkp2WAa8YrXvYA2n82X6xmIsABrvPkOb8tTwgKqC2cqQ+wDQG8R7R6Xzn4+4ZinwwBTKOe3ukpOaoTMzwPGXv5q7bYGKL0tZ0SSOKU4lcQGGcRAlOUVwS15V2oVHRO3Aw=="};
 
 const LINES=[];
 for(let i=0;i<5;i++){LINES.push([0,1,2,3,4].map(c=>i*5+c));LINES.push([0,1,2,3,4].map(r=>r*5+i))}
@@ -189,7 +209,8 @@ async function unlock(pw){
 let G=null;          // decrypted game: {items, players:[{id,name,board:[25]}], host, room}
 let fb=null;         // firebase helpers
 let me=null;         // player id or null when watching
-let state={};        // live data: {p1:{marks:{"3":true},bingoAt}, ...}
+let state={};
+let comments={};      // {p1:{"7":{id:{by,text,at}}}}        // live data: {p1:{marks:{"3":true},bingoAt}, ...}
 let firstData=true;const seen=new Set();
 
 const marksOf=id=>{const m=state[id]?.marks;return new Set(m&&typeof m==="object"?Object.keys(m).map(Number).filter(n=>n>=0&&n<25):[])};
@@ -252,18 +273,23 @@ function renderMine(){
     const status=el("div","status");const count=el("b");count.id="myCount";status.append(count);
     const banner=el("div","banner","BINGO!");banner.id="myBanner";
     const grid=el("div","grid");
-    cellEls=p.board.map((item,pos)=>{const c=el("button","cell"+(pos===12?" mid":""),G.items[item]);c.type="button";c.onclick=()=>toggle(item);grid.append(c);return c});
+    cellEls=p.board.map((item,pos)=>{const c=el("button","cell"+(pos===12?" mid":""),G.items[item]);c.type="button";c.onclick=()=>onCell(item);grid.append(c);return c});
     $("mine").replaceChildren(status,banner,grid);
   }
-  p.board.forEach((item,pos)=>{const on=marks.has(item),c=cellEls[pos];c.classList.toggle("on",on&&!w.has(pos));c.classList.toggle("win",w.has(pos));c.setAttribute("aria-pressed",on)});
+  p.board.forEach((item,pos)=>{const on=marks.has(item),c=cellEls[pos];c.classList.toggle("on",on&&!w.has(pos));c.classList.toggle("win",w.has(pos));c.setAttribute("aria-pressed",on);badge(c,on?commentsOf(me,item).length:0)});
   $("myCount").textContent=`${marks.size} of 25 marked`;
   $("myBanner").hidden=!w.size;
 }
 
-async function toggle(item){
+function onCell(item){
+  if(marksOf(me).has(item)){openSheet(me,item,false);return}
+  if(!fb){note("Not connected yet. Try again in a moment.");return}
+  setMark(item,true);openSheet(me,item,true);
+}
+async function setMark(item,on){
   if(!fb){note("Not connected yet. Try again in a moment.");return}
   const p=player(me),marks=marksOf(me);
-  const on=!marks.has(item);on?marks.add(item):marks.delete(item);
+  on?marks.add(item):marks.delete(item);
   const has=winCells(p,marks).size>0,was=typeof state[me]?.bingoAt==="number";
   const patch={[`marks/${item}`]:on?true:null,updatedAt:Date.now()};
   if(has&&!was)patch.bingoAt=Date.now();
@@ -296,20 +322,74 @@ function renderModal(){
   const p=player(openId),marks=marksOf(openId),w=winCells(p,marks);
   $("mTitle").textContent=`${p.name} · ${marks.size} of 25`;
   const grid=el("div","grid");
-  p.board.forEach((item,pos)=>grid.append(el("div","cell"+(pos===12?" mid":"")+(w.has(pos)?" win":marks.has(item)?" on":""),G.items[item])));
+  p.board.forEach((item,pos)=>{
+    const on=marks.has(item);
+    const c=el(on?"button":"div","cell"+(pos===12?" mid":"")+(w.has(pos)?" win":on?" on":""),G.items[item]);
+    if(on){c.type="button";const id=openId;c.onclick=()=>openSheet(id,item,false);badge(c,commentsOf(id,item).length)}
+    grid.append(c);
+  });
   $("mBody").replaceChildren(...(w.size?[el("div","banner","BINGO!")]:[]),grid);
 }
 const closeModal=()=>{$("modal").hidden=true;openId=null};
 $("mClose").onclick=closeModal;
 $("modal").onclick=e=>{if(e.target===$("modal"))closeModal()};
-addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("modal").hidden)closeModal()});
+addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("sheet").hidden)closeSheet();else if(!$("modal").hidden)closeModal()});
+
+/* ---------- comments ---------- */
+const badge=(c,n)=>{if(n)c.dataset.n=n;else delete c.dataset.n};
+function commentsOf(pid,item){
+  const o=comments?.[pid]?.[item];
+  if(!o||typeof o!=="object")return[];
+  return Object.entries(o).filter(([,c])=>c&&typeof c.text==="string").map(([id,c])=>({id,by:c.by,text:c.text,at:c.at})).sort((a,b)=>(a.at||0)-(b.at||0));
+}
+const whoSaid=by=>by==="guest"?"Guest":(player(by)?.name||"Someone");
+function when(at){
+  if(typeof at!=="number")return"";
+  const d=new Date(at),t=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+  return d.toDateString()===new Date().toDateString()?t:d.toLocaleDateString([],{month:"short",day:"numeric"})+", "+t;
+}
+let sheet=null;   // {pid,item,fresh}
+function openSheet(pid,item,fresh){
+  sheet={pid,item,fresh};$("sText").value="";$("sErr").textContent="";
+  renderSheet();$("sheet").hidden=false;(fresh?$("sText"):$("sClose")).focus();
+}
+function renderSheet(){
+  if(!sheet)return;
+  const mine=sheet.pid===me,list=commentsOf(sheet.pid,sheet.item);
+  if(!sheet.fresh&&!marksOf(sheet.pid).has(sheet.item)){closeSheet();return}
+  $("sTitle").textContent=G.items[sheet.item];
+  $("sSub").textContent=mine?(sheet.fresh?"Marked! Add a note about what happened, if you like.":"Marked on your board."):`Marked on ${player(sheet.pid).name}'s board.`;
+  $("sList").replaceChildren(...(list.length?list.map(c=>{
+    const d=el("div","c"),h=el("div","ch");
+    h.append(el("b",null,whoSaid(c.by)),el("time",null,when(c.at)));
+    d.append(h,el("div",null,c.text));return d;
+  }):[el("div","cempty","No comments yet.")]));
+  $("sLabel").textContent=mine&&!list.length?"Add a note":"Add a comment";
+  $("sUnmark").hidden=!mine;
+}
+function closeSheet(){$("sheet").hidden=true;sheet=null}
+$("sClose").onclick=closeSheet;
+$("sheet").onclick=e=>{if(e.target===$("sheet"))closeSheet()};
+$("sPost").onclick=async()=>{
+  if(!sheet)return;
+  const text=$("sText").value.trim().slice(0,280);
+  if(!text){$("sErr").textContent="Type something first.";$("sText").focus();return}
+  if(!fb){$("sErr").textContent="Not connected yet. Try again in a moment.";return}
+  const b=$("sPost");b.disabled=true;$("sErr").textContent="";
+  try{
+    await fb.push(fb.ref(fb.db,`games/${G.room}/comments/${sheet.pid}/${sheet.item}`),{by:me||"guest",text,at:Date.now()});
+    $("sText").value="";if(sheet)sheet.fresh=false;renderSheet();
+  }catch{$("sErr").textContent="Couldn't post that. Check your connection."}
+  b.disabled=false;
+};
+$("sUnmark").onclick=()=>{if(!sheet||sheet.pid!==me)return;const item=sheet.item;closeSheet();setMark(item,false)};
 
 {
   const b=$("newGame");let armed=false;
   b.onclick=async()=>{
     if(!armed){armed=true;b.textContent="Tap again to clear every board";setTimeout(()=>{armed=false;b.textContent="New game: clear everyone's marks"},4000);return}
     armed=false;b.disabled=true;
-    try{await fb.set(fb.ref(fb.db,`games/${G.room}/players`),null);seen.clear();toast("New game! Every board is cleared.")}
+    try{await fb.update(fb.ref(fb.db,`games/${G.room}`),{players:null,comments:null});seen.clear();toast("New game! Every board is cleared.")}
     catch{note("Couldn't clear the boards. Try again.")}
     b.disabled=false;b.textContent="New game: clear everyone's marks";
   };
@@ -317,7 +397,7 @@ addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("modal").hidden)closeModa
 
 function render(){
   if(!$("pick").hidden){showPick();return}
-  renderMine();renderPeople();if(!$("modal").hidden)renderModal();
+  renderMine();renderPeople();if(!$("modal").hidden)renderModal();if(!$("sheet").hidden)renderSheet();
 }
 
 /* ---------- live data ---------- */
@@ -331,7 +411,7 @@ async function connect(){
         import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
         import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js")]);
       const app=initializeApp(firebaseConfig);
-      fb={db:d.getDatabase(app),ref:d.ref,onValue:d.onValue,update:d.update,set:d.set};
+      fb={db:d.getDatabase(app),ref:d.ref,onValue:d.onValue,update:d.update,set:d.set,push:d.push};
     }catch(e){note("Couldn't load the game. Check your connection and reload.");return}
   }
   let timer=setTimeout(()=>note("Can't reach the game right now. Marks may be out of date."),10000);
@@ -346,6 +426,9 @@ async function connect(){
     }
     firstData=false;render();
   },e=>{clearTimeout(timer);note("The game couldn't load. Check the database rules (setup step 2).")});
+  fb.onValue(fb.ref(fb.db,`games/${G.room}/comments`),snap=>{
+    const v=snap.val();comments=v&&typeof v==="object"?v:{};render();
+  },()=>{});
 }
 
 /* ---------- start ---------- */
