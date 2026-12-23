@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Christmas Bingo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#0b1f18);--panel:light-dark(#fff,#13302a);--ink:light-dark(#14231d,#eef3ef);--soft:light-dark(#5b6b63,#a9bbb2);--line:light-dark(#d9d4c8,#2a4a40);--pine:light-dark(#0f4d36,#06291d);--red:#c4242b;--gold:#f2c14e;--cell:light-dark(#fff,#1b3d34)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--pine);color:#fff;padding:22px 0 18px;position:relative}
+header::after{content:"";position:absolute;inset:auto 0 0 0;height:6px;background:repeating-linear-gradient(90deg,var(--red) 0 18px,#fff 18px 36px)}
+header h1{font:700 clamp(38px,6vw,52px)/1.05 "Mountains of Christmas",cursive;margin:0}
+header p{margin:6px 0 0;color:#d6e6dd;max-width:62ch}
+.hrow{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.who{color:#fff;font-weight:700}
+.who button{background:none;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:8px;padding:6px 12px;min-height:40px;margin-left:8px;font-weight:700}
+#note{margin-top:10px;font-weight:600;color:var(--gold)}
+#note:empty{display:none}
+</style>
+<header><div class="wrap">
+  <div class="hrow">
+    <div>
+      <h1>Christmas Bingo</h1>
+      <p id="tag">Tap a square when it happens. Five in a row, column or diagonal wins.</p>
+    </div>
+    <div class="who" id="who" hidden><span id="whoName"></span><button id="switch" type="button">Switch</button></div>
+  </div>
+  <div id="note" role="status"></div>
+</div></header>
+
+<style>
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:700}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.center-screen{max-width:520px;margin:32px auto;padding:0 16px}
+.center-screen h2{font-size:26px;line-height:1.2;margin:0 0 6px}
+label{font-weight:700;display:block;margin-bottom:6px}
+input[type=password]{width:100%;min-height:48px;font-size:16px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--cell);color:var(--ink)}
+.check{display:flex;gap:8px;align-items:center;font-weight:600;margin:12px 0 16px}
+.check input{width:20px;height:20px}
+.err{color:var(--red);font-weight:700;margin:10px 0 0}
+.err:empty{display:none}
+.names{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:16px}
+.name{min-height:84px;border-radius:14px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font-size:24px;font-weight:800;padding:8px;line-height:1.1}
+.name small{display:block;font-size:14px;font-weight:600;color:var(--soft);margin-top:4px}
+.name:hover{border-color:var(--red)}
+.watch{margin-top:14px;background:none;border:none;color:var(--soft);text-decoration:underline;min-height:44px;padding:0}
+</style>
+
+<section class="center-screen" id="gate">
+  <form class="card" id="gateForm">
+    <h2>Family members only</h2>
+    <p style="margin:0 0 14px;color:var(--soft)">Enter the password to open the game.</p>
+    <label for="pw">Password</label>
+    <input type="password" id="pw" autocomplete="current-password" required>
+    <label class="check"><input type="checkbox" id="remember" checked> Remember on this device</label>
+    <button class="btn primary" type="submit" id="gateBtn">Open the game</button>
+    <p class="err" id="gateErr"></p>
+  </form>
+</section>
+
+<section class="center-screen" id="pick" hidden>
+  <div class="card">
+    <h2>Who are you?</h2>
+    <p style="margin:0;color:var(--soft)">Tap your name to get your board.</p>
+    <div class="names" id="names"></div>
+    <button class="watch" type="button" id="justWatch">Just watching</button>
+  </div>
+</section>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;padding-block:24px 48px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+main h2{font-size:22px;line-height:1.2;margin:0 0 4px}
+.sub{color:var(--soft);margin:0 0 14px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.cell{aspect-ratio:1/1;border:1px solid var(--line);background:var(--cell);color:var(--ink);border-radius:8px;padding:4px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:clamp(11px,2.2vw,16px);line-height:1.18;font-weight:600;hyphens:auto;overflow:hidden;transition:background .15s,transform .1s}
+button.cell:active{transform:scale(.97)}
+.cell.mid{border:2px solid var(--gold)}
+.cell.on{background:var(--red);border-color:var(--red);color:#fff}
+.cell.win{background:var(--gold);border-color:#c9952a;color:#2b1d00}
+@media(max-width:600px){.card{padding:8px}.grid{gap:3px}.cell{aspect-ratio:auto;min-height:76px;padding:4px 1px;font-size:10.5px;line-height:1.15;overflow-wrap:anywhere}}
+.status{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.status b{font-size:18px}
+.banner{background:var(--gold);color:#2b1d00;border-radius:12px;padding:12px 16px;font-size:22px;font-weight:800;text-align:center;margin-bottom:12px}
+.bingo{display:inline-block;background:var(--gold);color:#2b1d00;font-weight:800;border-radius:999px;padding:1px 12px;margin-top:4px}
+.people{display:grid;gap:10px}
+.person{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:left;color:var(--ink);width:100%}
+.person.won{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold) inset}
+.mini{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;width:76px}
+.mini i{aspect-ratio:1;border-radius:2px;background:var(--line)}
+.mini i.on{background:var(--red)}
+.mini i.win{background:var(--gold)}
+.person .nm{font-weight:800;font-size:18px}
+.person .meta{color:var(--soft);font-size:14px}
+.tools{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)}
+.tools p{margin:0 0 8px;color:var(--soft);font-size:14px}
+</style>
+<main class="wrap" id="game" hidden>
+  <section id="mineSec">
+    <h2 id="mineTitle">Your board</h2>
+    <p class="sub">Tap a square to mark it. Tap again to undo.</p>
+    <div class="card" id="mine"></div>
+  </section>
+  <section>
+    <h2>Everyone's boards</h2>
+    <p class="sub">Updates live. Tap someone to see their whole board.</p>
+    <div class="people" id="people"></div>
+    <div class="tools" id="tools" hidden>
+      <p>Host controls</p>
+      <button class="btn" id="newGame" type="button">New game: clear everyone's marks</button>
+    </div>
+  </section>
+</main>
+
+<style>
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal .card{width:min(640px,100%);max-height:100%;overflow:auto}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--gold);color:#2b1d00;font-weight:800;padding:12px 20px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.3);z-index:20;max-width:calc(100% - 32px);text-align:center}
+</style>
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="card">
+    <div class="status"><b id="mTitle"></b><button class="btn" id="mClose" type="button">Close</button></div>
+    <div id="mBody"></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script type="module">
+// =====================================================================
+//  PASTE YOUR FIREBASE CONFIG HERE (step 1 of the setup guide).
+//  Replace everything between the { } with what Firebase gives you.
+// =====================================================================
+const firebaseConfig = {
+  apiKey: "PASTE_HERE",
+  authDomain: "PASTE_HERE",
+  databaseURL: "PASTE_HERE",
+  projectId: "PASTE_HERE",
+  storageBucket: "PASTE_HERE",
+  messagingSenderId: "PASTE_HERE",
+  appId: "PASTE_HERE"
+};
+// =====================================================================
+
+// The board contents and names are encrypted with the page password,
+// so nobody can read them from the page source without it.
+const LOCKED = {"iter": 250000, "salt": "kpK1Hc1R1yrfej2zpH2H9A==", "iv": "99x1jXzwCuCHj1L+", "ct": "1tf3m5rmT+JTGQQDEq6tIzmABweorHo0V3Wr2CTlsd9u9u33mdETrjAOo5gZSdTQn92xl9gN4kgXhmH8vWxSAJ/LfJtlYcM/+p1hg5VfIixDDMwXnzTSyKz4hnE4fM5xlL7KzbouDt3F61Lgmj+xQpi1/Bw71b3QkcqkZA8VvujvLbEkGdgkz1bzhiYyfwcLU6/gkc1ovX6xRjMFraX199T4heq6tCJJsfqjQMNxKxLntDK8pB9uXoRBXak2g3VSMqM13xcvHy+sBuS2ZxoCLztRlI0VQrE8O2tn2QfawbS15R3q44aFn8fkVVp3mB9pgXpemZT9tsOb/nW+x+r//5MA2j8OxlUA9Q04OPAbNB0jZEHr5136Tt+IK3N6AVXgxrTGLe9rOqv73Z8V0OQRQYBn7DRHZC0DIuTs0RlGwk7iM3Ak1OXqMgzoELiRfcE9nDZnfVDi1DneBi4RGRlHuQl/mC/8JVJT3RjIsbtzEvumzpN8L2VwXQoa/D8LpNPZSQfb5fm1vfDohvnkyQGLXFIpfX1MQQ6eN8uAInG+B29Ay0jRwbyLIeOR2Z/OvNM2hvl7K7522bJSks5w9tA7DuQsjDFW0c1L32IlfM6Maq4wxYOAZqNqpYi4NLUBPRnk/NG0snJNjnd970jSBKcJ2LXT6RsS+oWpEudlAkoIORXXrW6cdRmJZtamrDpDHc5RIME0z/Of3xILzlEsxbUAG4oEX5nM0EXHkt6WSMnOBYjmtUTY4/rOyL4QqfXCCKsXUp6UQaJrjNHynkiqMJZJ7Q+xa9bUs1CoE6JzspjnG3gnymHDQPBWJR+ATR1jehiI4Ho1J7fIX2LxLDhH0vQsEJWNx4geBqJryn0lu8kIAK5NkblHlrebZZqHwoLQhXnE47vy97VUaWFB5WsYytN+23JdZCUoWYBhugJO8VIg2qwWwank/g0GzTqeyBqpxvpjtumLMa2cJGC/nLKdekZvPu57uG7a6ycps9oGm4mfAVueVqDvf9xpfKlDhYIVe9r20BDui2yGryPPQzYJQQvNwxYovCrsmlwBEjwZz8OcCLoKCHZL/5D7ZIExJVqThyGZT5OlUbeQlu4fhV7oZLYG9fJSChPMaDGI251ZfsrpgVxt3uJvHjMcgHOXAkjLuPIzGNsV86zQ4n8QyzDWCH6eawJsIjcdD3DGUXGONKahxKvhRTV5HV40URFpX1eh9jVPybAon5OdN4V9zspypYRGE30Epbb7QPIbzEZbsdUxUS6Q3iBJTnCpUIg0e2ENjDD19TAXlDps0erYetyMcipFPXhDf3jMWL3jicvUjx17BxhLiOzUXWxqDtkhDPpIp8EYcbjcxOjP8J05kncwwCe0CNJ8z8V9V3okc14srWq9FxIrp7ae2bDTBYUUhfrvSxmxqRv875RR7mNGUoEbuGnSWSSFNe/wYNoSXUYMZ5pa5Cb7zCIXYHh5TxfzaWWDloqm74frEGCih60z52qbbI9ko9bNZCIM++vq/v8bA40BlaiZ5cMoDbtdXsOupgAiePk0Q+xofFef9onM4pyw/e2mXhwB6PcUa7glhD12CYnbVq/8yZBVZDXrOdK4xciME5EZ+X2XbBEpCI5C0qYrEWO/l2hcxY/v62eoFQCiSdnm6sOSQzWqaZ4BnQ2AxJxdt7g6zoj9sqSpfFZUXUZhyWfsvMt/z8PLWJc5jpZZ6JE6E2BuQujJg2G+gUrbnTZH9NkAqFS+wXJevHKvsFrNmZInGnMxW1Npc7XaO7FK6O3PxeQbUIYXY8hJbWg8Uvkf7xLo+fYO6lTM4dEvp/RHlDX2tZ0Zn5lVG+DdI5BRZfxE/wkbuN2Ti5fmFhiT883rOQnkuH2qHoWQmPR8AYgBk5F7BvU1PUCO4jbMj8ZPgg2tFthYkDeyhMEokPsEbbKxnriJaMl7FSrc52H5qJ6tthq1NiDx5FQ6+ov+KcZmEvylVc7EX0AGGUamuSc1XrZe+Fr7E5YyO3mVPkcRbFWVPtOK2LLT6H8aaIPw2jTkqbZF/Ov3mPBR1ULo+pDS5V7I78jC+wwG3DnGaPRxI2ZRyRH203WvDK1vL8/Et+UYmA=="};
+
+const LINES=[];
+for(let i=0;i<5;i++){LINES.push([0,1,2,3,4].map(c=>i*5+c));LINES.push([0,1,2,3,4].map(r=>r*5+i))}
+LINES.push([0,6,12,18,24],[4,8,12,16,20]);
+
+const $=id=>document.getElementById(id);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
+const note=t=>{$("note").textContent=t||""};
+let toastT;function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,5000)}
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+
+async function unlock(pw){
+  const enc=new TextEncoder();
+  const base=await crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveKey"]);
+  const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b64(LOCKED.salt),iterations:LOCKED.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(LOCKED.iv)},key,b64(LOCKED.ct));
+  const data=JSON.parse(new TextDecoder().decode(pt));
+  const h=new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode("divine-bingo-data|"+pw)));
+  data.room=[...h].map(x=>x.toString(16).padStart(2,"0")).join("");
+  return data;
+}
+
+let G=null;          // decrypted game: {items, players:[{id,name,board:[25]}], host, room}
+let fb=null;         // firebase helpers
+let me=null;         // player id or null when watching
+let state={};        // live data: {p1:{marks:{"3":true},bingoAt}, ...}
+let firstData=true;const seen=new Set();
+
+const marksOf=id=>{const m=state[id]?.marks;return new Set(m&&typeof m==="object"?Object.keys(m).map(Number).filter(n=>n>=0&&n<25):[])};
+const player=id=>G.players.find(p=>p.id===id);
+function winCells(p,marks){const w=new Set();for(const L of LINES)if(L.every(c=>marks.has(p.board[c])))L.forEach(c=>w.add(c));return w}
+
+/* ---------- gate ---------- */
+async function tryOpen(pw,remember){
+  try{G=await unlock(pw)}catch{return false}
+  store.set("bingo-pw",remember?pw:null);
+  return true;
+}
+$("gateForm").onsubmit=async e=>{
+  e.preventDefault();
+  const btn=$("gateBtn");btn.disabled=true;$("gateErr").textContent="";
+  const ok=await tryOpen($("pw").value,$("remember").checked);
+  btn.disabled=false;
+  if(!ok){$("gateErr").textContent="That's not the password.";$("pw").select();return}
+  $("pw").value="";
+  afterUnlock();
+};
+
+function afterUnlock(){
+  $("gate").hidden=true;
+  connect();
+  const saved=store.get("bingo-me");
+  if(saved==="watch"||(saved&&player(saved))){choose(saved==="watch"?null:saved)}
+  else showPick();
+}
+
+/* ---------- pick who you are ---------- */
+function showPick(){
+  $("game").hidden=true;$("who").hidden=true;$("pick").hidden=false;
+  $("names").replaceChildren(...G.players.map(p=>{
+    const b=el("button","name",p.name);b.type="button";
+    b.append(el("small",null,`${marksOf(p.id).size} of 25 marked`));
+    b.onclick=()=>choose(p.id);return b;
+  }));
+}
+$("justWatch").onclick=()=>choose(null);
+$("switch").onclick=()=>{store.set("bingo-me",null);showPick()};
+
+let builtFor;let cellEls=[];
+function choose(id){
+  me=id;store.set("bingo-me",id||"watch");
+  $("pick").hidden=true;$("game").hidden=false;$("who").hidden=false;
+  $("whoName").textContent=id?"Playing as "+player(id).name:"Just watching";
+  $("mineSec").hidden=!id;
+  $("tools").hidden=!(id&&id===G.host);
+  builtFor=null;render();
+}
+
+/* ---------- my board ---------- */
+function renderMine(){
+  if(!me)return;
+  const p=player(me),marks=marksOf(me),w=winCells(p,marks);
+  if(builtFor!==me){
+    builtFor=me;
+    $("mineTitle").textContent=p.name+"'s board";
+    const status=el("div","status");const count=el("b");count.id="myCount";status.append(count);
+    const banner=el("div","banner","BINGO!");banner.id="myBanner";
+    const grid=el("div","grid");
+    cellEls=p.board.map((item,pos)=>{const c=el("button","cell"+(pos===12?" mid":""),G.items[item]);c.type="button";c.onclick=()=>toggle(item);grid.append(c);return c});
+    $("mine").replaceChildren(status,banner,grid);
+  }
+  p.board.forEach((item,pos)=>{const on=marks.has(item),c=cellEls[pos];c.classList.toggle("on",on&&!w.has(pos));c.classList.toggle("win",w.has(pos));c.setAttribute("aria-pressed",on)});
+  $("myCount").textContent=`${marks.size} of 25 marked`;
+  $("myBanner").hidden=!w.size;
+}
+
+async function toggle(item){
+  if(!fb){note("Not connected yet. Try again in a moment.");return}
+  const p=player(me),marks=marksOf(me);
+  const on=!marks.has(item);on?marks.add(item):marks.delete(item);
+  const has=winCells(p,marks).size>0,was=typeof state[me]?.bingoAt==="number";
+  const patch={[`marks/${item}`]:on?true:null,updatedAt:Date.now()};
+  if(has&&!was)patch.bingoAt=Date.now();
+  if(!has&&was)patch.bingoAt=null;
+  try{await fb.update(fb.ref(fb.db,`games/${G.room}/players/${me}`),patch)}
+  catch(e){note("Couldn't save that square. Check your connection.")}
+}
+
+/* ---------- everyone ---------- */
+function renderPeople(){
+  const list=[...G.players].sort((a,b)=>{
+    const x=state[a.id]?.bingoAt,y=state[b.id]?.bingoAt,xa=typeof x==="number",ya=typeof y==="number";
+    if(xa!==ya)return xa?-1:1;if(xa&&ya)return x-y;
+    return marksOf(b.id).size-marksOf(a.id).size;
+  });
+  $("people").replaceChildren(...list.map(p=>{
+    const marks=marksOf(p.id),w=winCells(p,marks);
+    const card=el("button","person"+(w.size?" won":""));card.type="button";
+    const mini=el("div","mini");p.board.forEach((item,pos)=>mini.append(el("i",w.has(pos)?"win":marks.has(item)?"on":"")));
+    const info=el("div");info.append(el("div","nm",p.name+(p.id===me?" (you)":"")),el("div","meta",`${marks.size} of 25 marked`));
+    if(w.size)info.append(el("span","bingo","BINGO"));
+    card.append(mini,info);card.onclick=()=>openP(p.id);return card;
+  }));
+}
+
+let openId=null;
+function openP(id){openId=id;renderModal();$("modal").hidden=false;$("mClose").focus()}
+function renderModal(){
+  if(!openId)return;
+  const p=player(openId),marks=marksOf(openId),w=winCells(p,marks);
+  $("mTitle").textContent=`${p.name} · ${marks.size} of 25`;
+  const grid=el("div","grid");
+  p.board.forEach((item,pos)=>grid.append(el("div","cell"+(pos===12?" mid":"")+(w.has(pos)?" win":marks.has(item)?" on":""),G.items[item])));
+  $("mBody").replaceChildren(...(w.size?[el("div","banner","BINGO!")]:[]),grid);
+}
+const closeModal=()=>{$("modal").hidden=true;openId=null};
+$("mClose").onclick=closeModal;
+$("modal").onclick=e=>{if(e.target===$("modal"))closeModal()};
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("modal").hidden)closeModal()});
+
+{
+  const b=$("newGame");let armed=false;
+  b.onclick=async()=>{
+    if(!armed){armed=true;b.textContent="Tap again to clear every board";setTimeout(()=>{armed=false;b.textContent="New game: clear everyone's marks"},4000);return}
+    armed=false;b.disabled=true;
+    try{await fb.set(fb.ref(fb.db,`games/${G.room}/players`),null);seen.clear();toast("New game! Every board is cleared.")}
+    catch{note("Couldn't clear the boards. Try again.")}
+    b.disabled=false;b.textContent="New game: clear everyone's marks";
+  };
+}
+
+function render(){
+  if(!$("pick").hidden){showPick();return}
+  renderMine();renderPeople();if(!$("modal").hidden)renderModal();
+}
+
+/* ---------- live data ---------- */
+async function connect(){
+  if(window.__mockFirebase){fb=window.__mockFirebase}
+  else{
+    if(String(firebaseConfig.databaseURL).includes("PASTE")){note("Setup isn't finished: the Firebase config hasn't been pasted into this page yet.");return}
+    note("Connecting…");
+    try{
+      const [{initializeApp},d]=await Promise.all([
+        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),
+        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js")]);
+      const app=initializeApp(firebaseConfig);
+      fb={db:d.getDatabase(app),ref:d.ref,onValue:d.onValue,update:d.update,set:d.set};
+    }catch(e){note("Couldn't load the game. Check your connection and reload.");return}
+  }
+  let timer=setTimeout(()=>note("Can't reach the game right now. Marks may be out of date."),10000);
+  fb.onValue(fb.ref(fb.db,".info/connected"),s=>{if(s.val()===false&&!firstData)note("Offline. Reconnecting…");else if(s.val())note("")});
+  fb.onValue(fb.ref(fb.db,`games/${G.room}/players`),snap=>{
+    clearTimeout(timer);note("");
+    const v=snap.val();state=v&&typeof v==="object"?v:{};
+    for(const p of G.players){
+      const won=typeof state[p.id]?.bingoAt==="number";
+      if(won&&!seen.has(p.id)){seen.add(p.id);if(!firstData)toast(p.id===me?"BINGO! You got it!":p.name+" got BINGO!")}
+      if(!won)seen.delete(p.id);
+    }
+    firstData=false;render();
+  },e=>{clearTimeout(timer);note("The game couldn't load. Check the database rules (setup step 2).")});
+}
+
+/* ---------- start ---------- */
+(async()=>{
+  const saved=store.get("bingo-pw");
+  if(saved&&await tryOpen(saved,true))afterUnlock();
+  else{store.set("bingo-pw",null);$("pw").focus()}
+})();
+</script>
+</body>
+</html>
